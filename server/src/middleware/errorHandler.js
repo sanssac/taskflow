@@ -9,6 +9,10 @@ export function errorHandler(err, req, res, next) {
     return next(err);
   }
 
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON request body' });
+  }
+
   if (err.name === 'ValidationError') {
     const details = Object.values(err.errors).map((e) => e.message);
     return res.status(400).json({
@@ -19,16 +23,19 @@ export function errorHandler(err, req, res, next) {
 
   if (err.name === 'CastError') {
     return res.status(400).json({
-      error: `Invalid ${err.path}: ${err.value}`,
+      error: `Invalid ${err.path}`,
     });
   }
 
-  const statusCode = err.statusCode || 500;
+  const statusCode = err.statusCode || err.status || 500;
   const message = statusCode >= 500 ? 'Internal server error' : err.message;
 
   if (statusCode >= 500) {
     console.error(err);
   }
 
-  return res.status(statusCode).json({ error: message });
+  return res.status(statusCode).json({
+    error: message,
+    ...(err.details ? { details: err.details } : {}),
+  });
 }

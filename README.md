@@ -74,6 +74,19 @@ npm start
 
 The API will run at `http://localhost:5000`.
 
+### Running the API tests
+
+Start a local MongoDB service on `127.0.0.1:27017`, then run the test suite
+from the `server` directory:
+
+```bash
+npm test
+```
+
+The HTTP integration tests connect directly to a separate database named
+`taskflow_test_<process id>`. They do not load `.env` or use `MONGODB_URI`;
+after the tests, they drop that test database and close the connection.
+
 ### 2. Frontend Setup
 
 ```bash
@@ -119,3 +132,20 @@ Base URL: `/api`
 - `dueDate` (Date, optional)
 - `createdAt` (Date, auto-generated)
 - `updatedAt` (Date, auto-generated)
+
+Task requests are validated on the server: titles must contain non-whitespace
+text and be at most 100 characters; descriptions are limited to 500 characters;
+status and priority must use the listed values; and due dates must be valid
+ISO dates (`YYYY-MM-DD`) or ISO timestamps with a timezone. Task request bodies
+accept only `title`, `description`, `status`, `priority`, and `dueDate`. The
+task list accepts only the `status` and `priority` query parameters.
+
+Invalid input, including malformed task IDs, returns HTTP `400`; a valid ID
+that does not identify a task returns `404`. Errors use this JSON shape:
+
+```json
+{
+  "error": "A concise error message",
+  "details": ["Optional validation details"]
+}
+```
